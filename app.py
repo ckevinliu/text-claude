@@ -10,21 +10,22 @@ client = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
 
 
 def scrape_tweet(url: str) -> str:
-    """Fetch tweet content using Twitter's public embed API."""
-    # Normalize x.com to twitter.com for the embed API
-    embed_url = url.replace("x.com", "twitter.com")
-    resp = httpx.get(
-        "https://publish.twitter.com/oembed",
-        params={"url": embed_url, "omit_script": "true"},
-        timeout=15,
-    )
+    """Fetch tweet content using fxtwitter API."""
+    import re
+    # Extract tweet ID and username from URL
+    match = re.search(r"(?:twitter\.com|x\.com)/(\w+)/status/(\d+)", url)
+    if not match:
+        return f"Could not parse tweet URL: {url}"
+    username, tweet_id = match.groups()
+    # Use fxtwitter API which returns JSON
+    api_url = f"https://api.fxtwitter.com/{username}/status/{tweet_id}"
+    resp = httpx.get(api_url, timeout=15)
     resp.raise_for_status()
     data = resp.json()
-    # Strip HTML tags from the embed
-    soup = BeautifulSoup(data.get("html", ""), "html.parser")
-    text = soup.get_text(separator="\n", strip=True)
-    author = data.get("author_name", "")
-    return f"Tweet by {author}:\n\n{text}"
+    tweet = data.get("tweet", {})
+    author = tweet.get("author", {}).get("name", username)
+    text = tweet.get("text", "")
+    return f"Tweet by {author} (@{username}):\n\n{text}"
 
 
 def is_twitter_url(url: str) -> bool:
