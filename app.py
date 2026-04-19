@@ -9,8 +9,34 @@ app = Flask(__name__)
 client = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
 
 
+def scrape_tweet(url: str) -> str:
+    """Fetch tweet content using Twitter's public embed API."""
+    # Normalize x.com to twitter.com for the embed API
+    embed_url = url.replace("x.com", "twitter.com")
+    resp = httpx.get(
+        "https://publish.twitter.com/oembed",
+        params={"url": embed_url, "omit_script": "true"},
+        timeout=15,
+    )
+    resp.raise_for_status()
+    data = resp.json()
+    # Strip HTML tags from the embed
+    soup = BeautifulSoup(data.get("html", ""), "html.parser")
+    text = soup.get_text(separator="\n", strip=True)
+    author = data.get("author_name", "")
+    return f"Tweet by {author}:\n\n{text}"
+
+
+def is_twitter_url(url: str) -> bool:
+    return "twitter.com/" in url or "x.com/" in url
+
+
 def scrape_page(url: str) -> str:
     """Fetch a URL and extract readable text content."""
+    # Handle Twitter/X links specially
+    if is_twitter_url(url):
+        return scrape_tweet(url)
+
     headers = {
         "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36"
     }
