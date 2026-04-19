@@ -1,0 +1,5 @@
+flask
+anthropic
+httpx
+beautifulsoup4
+gunicorn
