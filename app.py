@@ -10,13 +10,22 @@ client = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
 
 
 def scrape_tweet(url: str) -> str:
-    """Extract what we can from a Twitter/X URL."""
+    """Fetch tweet content using Twitter's syndication CDN."""
     import re
     match = re.search(r"(?:twitter\.com|x\.com)/(\w+)/status/(\d+)", url)
     if not match:
         return f"Tweet URL: {url}"
-    username = match.group(1)
-    return f"Tweet by @{username}: {url}"
+    username, tweet_id = match.groups()
+    resp = httpx.get(
+        f"https://cdn.syndication.twimg.com/tweet-result?id={tweet_id}&token=x",
+        headers={"User-Agent": "Mozilla/5.0"},
+        timeout=15,
+    )
+    resp.raise_for_status()
+    data = resp.json()
+    author = data.get("user", {}).get("name", username)
+    text = data.get("text", "")
+    return f"Tweet by {author} (@{username}):\n\n{text}"
 
 
 def is_twitter_url(url: str) -> bool:
