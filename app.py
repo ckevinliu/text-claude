@@ -10,22 +10,13 @@ client = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
 
 
 def scrape_tweet(url: str) -> str:
-    """Fetch tweet content using fxtwitter API."""
+    """Extract what we can from a Twitter/X URL."""
     import re
-    # Extract tweet ID and username from URL
     match = re.search(r"(?:twitter\.com|x\.com)/(\w+)/status/(\d+)", url)
     if not match:
-        return f"Could not parse tweet URL: {url}"
-    username, tweet_id = match.groups()
-    # Use fxtwitter API which returns JSON
-    api_url = f"https://api.fxtwitter.com/{username}/status/{tweet_id}"
-    resp = httpx.get(api_url, timeout=15)
-    resp.raise_for_status()
-    data = resp.json()
-    tweet = data.get("tweet", {})
-    author = tweet.get("author", {}).get("name", username)
-    text = tweet.get("text", "")
-    return f"Tweet by {author} (@{username}):\n\n{text}"
+        return f"Tweet URL: {url}"
+    username = match.group(1)
+    return f"Tweet by @{username}: {url}"
 
 
 def is_twitter_url(url: str) -> bool:
